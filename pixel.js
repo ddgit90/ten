@@ -17,8 +17,24 @@ function paint(ctx, s, px) {
 
 /* 保存してあるドット絵を小さなキャンバスにする */
 T.artCanvas = (art, size) => {
-  const c = h('canvas.art', { width: art.s, height: art.s });
-  paint(c.getContext('2d'), art.s, art.d);
+  const s = art.s, d = art.d;
+  // 描いてある範囲だけを、正方形に収まるよう切り出す（まわりの余白を出さない）
+  let x0 = s, y0 = s, x1 = -1, y1 = -1;
+  for (let i = 0; i < d.length; i++) {
+    if (d[i] === '.') continue;
+    const x = i % s, y = Math.floor(i / s);
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) { x0 = y0 = 0; x1 = y1 = s - 1; }
+  const w = x1 - x0 + 1, hh = y1 - y0 + 1, n = Math.max(w, hh);
+  const ox = Math.floor((n - w) / 2) - x0, oy = Math.floor((n - hh) / 2) - y0;
+  const c = h('canvas.art', { width: n, height: n });
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < d.length; i++) {
+    if (d[i] === '.') continue;
+    ctx.fillStyle = PAL[CH.indexOf(d[i])] || PAL[0];
+    ctx.fillRect(i % s + ox, Math.floor(i / s) + oy, 1, 1);
+  }
   if (size) c.style.width = c.style.height = size + 'px';
   return c;
 };

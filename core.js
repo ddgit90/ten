@@ -1,7 +1,7 @@
 /* 点々 — 共通部分（保存・日付・部品） */
 (() => {
 'use strict';
-const T = window.T = { views: {}, version: '1.1.0' };
+const T = window.T = { views: {}, version: '1.3.0' };
 
 /* ---------- DOM ---------- */
 T.$ = (s, r = document) => r.querySelector(s);
@@ -134,7 +134,7 @@ T.dots = (text, { ghost = false, pop = false } = {}) => {
 const defaults = () => ({
   app: 'tenten', v: 1,
   settings: { theme: 'auto', hint: true },
-  diary: {}, habits: [], hobbies: [], words: [],
+  diary: {}, months: {}, habits: [], hobbies: [], words: [],
   money: {
     accounts: [
       { id: T.uid(), name: '財布', kind: 'wallet', balance: 0 },

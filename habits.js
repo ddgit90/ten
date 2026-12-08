@@ -27,6 +27,48 @@ function toggle(hb, d) {
   T.save();
 }
 
+/* ---------- その日のメモ ---------- */
+const notes = hb => hb.notes || (hb.notes = {});
+const noteOf = (hb, d) => (hb.log[d] && hb.notes && hb.notes[d]) || '';
+/* 押した日でメモのある日を新しい順に */
+const noted = hb => Object.keys(hb.notes || {}).filter(d => hb.log[d] && hb.notes[d].trim()).sort().reverse();
+/* よく書く内容をすぐ入れられるように、「、」で区切った単位で新しい順に */
+function recentBits(hb, n = 6) {
+  const out = [];
+  for (const d of noted(hb)) {
+    for (const b of hb.notes[d].split(/[、,，\n]/)) {
+      const x = b.trim();
+      if (x && !out.includes(x)) out.push(x);
+      if (out.length >= n) return out;
+    }
+  }
+  return out;
+}
+/* メモ欄。text が空でなくなったら onFill（その日を押す）を呼ぶ */
+function memoBox(hb, d, { onFill, onChange, onCommit } = {}) {
+  const input = h('input', { type: 'text', value: notes(hb)[d] || '', enterKeyHint: 'done',
+    placeholder: recentBits(hb, 1)[0] ? `前回：${recentBits(hb, 1)[0]}` : '今日の内容をひとこと',
+    'aria-label': `${hb.name} ${T.fmt(d, 'mdw')}のメモ` });
+  const set = v => {
+    const n = notes(hb);
+    if (v.trim()) n[d] = v; else delete n[d];
+    if (v.trim() && !hb.log[d]) { hb.log[d] = 1; if (onFill) onFill(); }
+    T.save();
+    if (onChange) onChange();
+  };
+  input.addEventListener('input', () => set(input.value));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) input.blur(); });
+  if (onCommit) input.addEventListener('change', onCommit);
+  const chips = h('.memo-chips');
+  recentBits(hb).forEach(b => chips.append(h('button', { type: 'button', onclick: () => {
+    const cur = input.value.trim();
+    if (cur.split(/[、,，]/).map(x => x.trim()).includes(b)) return;
+    input.value = cur ? `${cur}、${b}` : b;
+    set(input.value);
+  } }, b)));
+  return h('.memo-box', input, chips.children.length ? chips : null);
+}
+
 /* 今日のハンコ（ホームでも使う） */
 function stamp(hb, big) {
   const t = T.today(), on = !!hb.log[t];
@@ -57,6 +99,19 @@ function card(hb) {
     }, h('i'), h('small', T.WD[T.parse(d).getDay()])));
   }
   const dayN = Math.max(1, T.diffDays(hb.since, t) + 1);
+  let foot = null;
+  if (hb.log[t]) foot = h('.habit-foot', memoBox(hb, t));
+  else {
+    const last = noted(hb)[0];
+    if (last) foot = h('.habit-foot.last',
+      h('span', h('small', `前回 ${T.fmt(last, 'md')}`), hb.notes[last]),
+      h('button.btn.small', { type: 'button', onclick: () => {
+        hb.log[t] = 1; notes(hb)[t] = hb.notes[last]; T.save(); T.render();
+        const b = document.querySelector(`[data-stamp="${hb.id}"]`);
+        if (b) b.classList.add('press');
+        if (navigator.vibrate) navigator.vibrate(12);
+      } }, '同じ内容で押す'));
+  }
   return h('article.habit', { style: { '--c': hb.color } },
     h('.habit-top',
       h('button.habit-name', { type: 'button', onclick: () => detail(hb.id) },
@@ -65,12 +120,13 @@ function card(hb) {
       stamp(hb, true)),
     h('.habit-mid', week,
       h('.habit-num', h('span', h('b', s.total), h('small', '回')),
-        hb.goal ? h('span.quiet', `今週 ${s.wk}/${hb.goal}`) : null)));
+        hb.goal ? h('span.quiet', `今週 ${s.wk}/${hb.goal}`) : null)),
+    foot);
 }
 
 function detail(id) {
   const body = h('div');
-  let sheet;
+  let sheet, sel = T.today();
   const draw = () => {
     const hb = H().find(x => x.id === id);
     body.textContent = '';
@@ -82,11 +138,28 @@ function detail(id) {
     for (let i = 0; i < 7 * 16; i++) {
       const d = T.addDays(start, i);
       // 縦が曜日、横が週になるよう grid-auto-flow: column で並べる
-      grid.append(d > t ? h('span') : h('button' + (hb.log[d] ? '.on' : '') + (d === t ? '.today' : ''), {
-        type: 'button', title: T.fmt(d, 'mdw'), 'aria-label': `${T.fmt(d, 'mdw')} ${hb.log[d] ? '押してある' : 'まだ'}`,
-        onclick: () => { toggle(hb, d); draw(); T.render(); },
+      grid.append(d > t ? h('span') : h('button' + (hb.log[d] ? '.on' : '') + (noteOf(hb, d) ? '.memo' : '') + (d === t ? '.today' : '') + (d === sel ? '.sel' : ''), {
+        type: 'button', title: T.fmt(d, 'mdw'), 'data-d': d, 'aria-label': `${T.fmt(d, 'mdw')} ${hb.log[d] ? '押してある' : 'まだ'}${noteOf(hb, d) ? '　' + noteOf(hb, d) : ''}`,
+        'aria-pressed': String(d === sel),
+        onclick: () => { sel = d; draw(); },
       }));
     }
+    // えらんだ日
+    const cellOf = () => grid.querySelector(`[data-d="${sel}"]`);
+    const tg = h('button.btn.small' + (hb.log[sel] ? '.pri' : ''), { type: 'button', onclick: () => { toggle(hb, sel); draw(); T.render(); } },
+      hb.log[sel] ? '押した' : 'まだ押してない');
+    const day = h('.hday',
+      h('.hday-top', h('b', sel === t ? `今日 ${T.fmt(sel, 'mdw')}` : T.fmt(sel, 'mdw')), tg),
+      memoBox(hb, sel, {
+        onFill: () => { tg.classList.add('pri'); tg.textContent = '押した'; T.render(); },
+        onChange: () => { const c = cellOf(); if (c) { c.classList.toggle('on', !!hb.log[sel]); c.classList.toggle('memo', !!noteOf(hb, sel)); } },
+        onCommit: () => draw(),
+      }));
+    // メモの記録
+    const list = noted(hb).slice(0, 30);
+    const hist = list.length ? h('section.block', h('h2', 'メモの記録'),
+      list.map(d => h('button.hnote' + (d === sel ? '.sel' : ''), { type: 'button', onclick: () => { sel = d; draw(); body.closest('.sheet').scrollTo({ top: 0, behavior: 'smooth' }); } },
+        h('time', T.fmt(d, 'mdw'), d.slice(0, 4) !== t.slice(0, 4) ? h('small', d.slice(0, 4)) : null), h('span', hb.notes[d])))) : null;
     const facts = [
       s.cur >= 2 && ['いまの連続', `${s.cur}日`],
       s.best >= 2 && ['最長', `${s.best}日`],
@@ -97,8 +170,8 @@ function detail(id) {
       h('.hero-num', T.dots(String(s.total)), h('span', '回 押した')),
       h('p.quiet.center', `${T.fmt(hb.since, 'ymd')}から。空いた日は数えない。`),
       h('.facts', facts.map(([k, v]) => h('div', h('small', k), h('b', v)))),
-      h('p.quiet', 'この16週間。押し忘れた日はここから押せる'),
-      grid,
+      h('p.quiet', 'この16週間。日を押すと、その日のハンコとメモを直せる'),
+      grid, day, hist,
       h('.form-actions',
         h('button.btn.ghost.danger', { type: 'button', onclick: async () => {
           if (!await T.confirm(`「${hb.name}」を記録ごと消す？`, '消す', true)) return;
@@ -150,6 +223,6 @@ T.views.habits = {
     }
     root.append(T.fab('つづけたいことを足す', () => edit()));
   },
-  stamp, stats, active: () => H().filter(x => !x.rest),
+  stamp, stats, noteOf, active: () => H().filter(x => !x.rest),
 };
 })();

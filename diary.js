@@ -146,6 +146,12 @@ function write(root, d) {
   drawAtts(); meta();
   requestAnimationFrame(grow);
 
+  // この日に押したハンコ
+  const done = T.S.habits.filter(hb => hb.log[d]);
+  if (done.length) root.append(h('section.block', h('h2', 'この日のつづける'),
+    h('.day-habits', done.map(hb => h('button.day-habit', { type: 'button', style: { '--c': hb.color }, onclick: () => T.go('habits') },
+      h('i'), h('b', hb.name), T.views.habits.noteOf(hb, d) ? h('span', T.views.habits.noteOf(hb, d)) : null)))));
+
   if (d !== t) root.append(h('p.center', h('button.btn.small', { type: 'button', onclick: () => T.go('diary') }, '今日にもどる')));
 
   // 同じ日付の、ほかの年
@@ -197,8 +203,33 @@ function month(root, ym) {
   const facts = [['書いた', `${wrote}日`], stamps && ['ハンコ', `${stamps}回`], wordsN && ['ことば', `${wordsN}個`], out && ['使った', T.yen(out)], logsN && ['趣味の記録', `${logsN}件`]].filter(Boolean).slice(0, 4);
   if (facts.length > 1) root.append(h('.facts', facts.map(([k, v]) => h('div', h('small', k), h('b', v)))));
   else root.append(h('p.quiet.center', wrote ? `この月は ${wrote}日 書いた` : 'この月はまだ白紙。日付を押すと書ける'));
+  root.append(monthLine(ym));
   const list = days().filter(d => d.startsWith(ym)).reverse();
   if (list.length) root.append(h('section.block', list.map(d => row(d))));
+}
+
+/* この月をひとことで。ふだんは1行だけ、押したときだけ書く欄が開く */
+function monthLine(ym) {
+  const mm = T.S.months || (T.S.months = {});
+  const box = h('.month-line');
+  const draw = editing => {
+    box.textContent = '';
+    if (editing) {
+      const ta = h('textarea.auto.month-ta', { rows: 1, value: mm[ym] || '', placeholder: 'この月をひとことで', 'aria-label': 'この月をひとことで', enterKeyHint: 'done' });
+      const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+      ta.addEventListener('input', () => { const v = ta.value.replace(/\n/g, ' '); if (v.trim()) mm[ym] = v; else delete mm[ym]; T.save(); grow(); });
+      ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.blur(); } });
+      ta.addEventListener('blur', () => draw(false));
+      box.append(ta);
+      requestAnimationFrame(() => { grow(); ta.focus(); });
+    } else if (mm[ym] && mm[ym].trim()) {
+      box.append(h('button.month-said', { type: 'button', 'aria-label': 'この月のひとことを直す', onclick: () => draw(true) }, h('small', 'この月をひとことで'), h('span', mm[ym])));
+    } else {
+      box.append(h('button.btn.ghost.small', { type: 'button', onclick: () => draw(true) }, T.icon('pen'), 'この月をひとことで'));
+    }
+  };
+  draw(false);
+  return box;
 }
 
 /* ---------- 年 ---------- */

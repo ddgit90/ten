@@ -198,10 +198,12 @@ function home(root) {
   if (W.length) {
     let n = 0;
     for (const c of t) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-    const w = W[n % W.length];
+    // 1日おきに、意識している教訓を出す（身につけたいものほど目に入るように）
+    const aware = W.filter(x => x.type === 'lesson' && x.stage === 'aware');
+    const w = aware.length && n % 2 === 0 ? aware[(n >> 1) % aware.length] : W[n % W.length];
     root.append(h('section.block', h('h2', h('button.h-link', { type: 'button', onclick: () => T.go('words') }, 'ことば')),
       h('button.today-word', { type: 'button', onclick: () => T.views.words.open(w.id) },
-        h('small', T.views.words.label(w)), h('b', w.term), h('span', w.meaning || w.thoughts || '中身はまだ。押して確かめる'))));
+        h('small', T.views.words.label(w)), h('b', w.term), h('span', (w.type === 'lesson' ? w.thoughts || w.meaning : w.meaning || w.thoughts) || '中身はまだ。押して確かめる'))));
   }
 
   // あの日
