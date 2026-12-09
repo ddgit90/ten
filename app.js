@@ -182,6 +182,13 @@ function home(root) {
   if (hs.length) root.append(h('section.block', h('h2', h('button.h-link', { type: 'button', onclick: () => T.go('habits') }, 'つづける')),
     h('.stamps', hs.map(hb => h('.stamp-cell', T.views.habits.stamp(hb), h('small', hb.name))))));
 
+  // 期限の近い目標を2つまで
+  const gs = T.goals.upcoming().slice(0, 2);
+  if (gs.length) root.append(h('section.block', h('h2', h('button.h-link', { type: 'button', onclick: () => T.go('habits/goals') }, '目標')),
+    gs.map(g => h('button.goal-mini' + (T.goals.late(g) ? '.late' : ''), { type: 'button', onclick: () => T.go('habits/goals') },
+      h('span.goal-mini-top', h('b', g.name), h('small', T.goals.dueText(g))),
+      g.kind !== 'once' ? T.goals.bar(g) : null))));
+
   // お金
   const m = T.money.sums(), M = T.S.money;
   if (M.tx.length || M.accounts.some(a => a.balance) || M.fixed.length) root.append(h('section.block', h('h2', h('button.h-link', { type: 'button', onclick: () => T.go('money') }, 'お金')),

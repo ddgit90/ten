@@ -206,9 +206,11 @@ function edit(hb) {
 }
 
 T.views.habits = {
-  render(root) {
+  render(root, a = []) {
     const act = H().filter(x => !x.rest), rest = H().filter(x => x.rest), t = T.today();
-    root.append(T.head('つづける'));
+    const tab = a[0] === 'goals' ? 'goals' : 'habits';
+    root.append(T.head('つづける'), T.seg([['habits', 'つづける'], ['goals', '目標']], tab, v => T.go(v === 'goals' ? 'habits/goals' : 'habits')));
+    if (tab === 'goals') { T.goals.render(root); return; }
     if (!H().length) {
       root.append(T.empty('やった日にハンコを押すだけ。空いた日は数えないし、途切れても何も減らない。', 'ひとつ作る', () => edit()));
     } else {

@@ -473,6 +473,48 @@ canvas.art { image-rendering: pixelated; image-rendering: crisp-edges; display: 
 .day-habit b { font-size: 14px; font-weight: 600; flex: none; }
 .day-habit span { font: 14px/1.6 var(--serif); color: var(--ink2); }
 
+/* 目標 */
+.goal { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; padding: 4px 16px 12px 18px; display: flex; flex-direction: column; }
+.goal.late { border-style: dashed; }
+.goal-main { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 8px; width: 100%; }
+.goal-main b { font: 600 19px/1.5 var(--serif); letter-spacing: .03em; }
+.goal-due { font-size: 12.5px; color: var(--ink2); }
+.goal.late .goal-due { color: var(--ink); }
+.goal-num { font: 600 14px/1.4 var(--serif); font-variant-numeric: tabular-nums; color: var(--ink2); }
+.goal-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.goal.ready { border-color: var(--shu); }
+.gbar { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 320px; }
+.gbar i { aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+.gbar i.on { background: var(--shu); }
+.goal-detail { display: flex; flex-direction: column; gap: 14px; }
+.goal-detail h3 { font: 600 25px/1.5 var(--serif); letter-spacing: .03em; }
+.goal-prog { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
+.goal-prog .gbar { max-width: none; }
+.goal-prog .goal-num { font-size: 17px; color: var(--ink); }
+.counter { display: flex; align-items: center; gap: 8px; }
+.counter input { flex: 0 0 96px; text-align: center; }
+.counter .btn { margin-left: auto; }
+.minus { font: 600 22px/1 var(--sans); }
+.goal-done { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--shu); }
+.goal-done b { font: 600 17px/1.6 var(--serif); color: var(--shu); }
+.goal-done span { font-size: 13px; color: var(--ink2); }
+.goal-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--shu); flex: none; position: relative; transform: rotate(-9deg); }
+.goal-check::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--shu); }
+.mrow.let .mrow-main b { color: var(--ink2); font-weight: 500; }
+.review { display: flex; flex-direction: column; gap: 10px; }
+.review .lead { margin-bottom: 6px; }
+.review-opt { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.review-opt:active { transform: scale(.98); }
+.review-opt b { font: 600 16px/1.5 var(--serif); }
+.review-opt span { font-size: 12.5px; color: var(--ink2); }
+.goal-mini { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 10px 2px 12px; background: radial-gradient(circle, var(--rule) 1px, transparent 1.4px) left bottom / 8px 3px repeat-x; }
+.goal-mini-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.goal-mini-top b { font: 600 15.5px/1.5 var(--serif); min-width: 0; }
+.goal-mini-top small { font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.goal-mini .gbar { max-width: 240px; gap: 2.5px; }
+.goal-detail .entry-part small { color: var(--shu); }
+.goal-day i { background: none; border: 2px solid var(--shu); }
+
 /* ---------- 趣味 ---------- */
 .hobby { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; width: 100%; padding: 14px 2px; background: radial-gradient(circle, var(--rule) 1px, transparent 1.4px) left bottom / 8px 3px repeat-x; }
 .hobby:active { opacity: .6; }

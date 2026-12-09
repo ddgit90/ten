@@ -152,6 +152,12 @@ function write(root, d) {
     h('.day-habits', done.map(hb => h('button.day-habit', { type: 'button', style: { '--c': hb.color }, onclick: () => T.go('habits') },
       h('i'), h('b', hb.name), T.views.habits.noteOf(hb, d) ? h('span', T.views.habits.noteOf(hb, d)) : null)))));
 
+  // この日に達成した目標
+  const reached = T.goals.doneOn(d);
+  if (reached.length) root.append(h('section.block', h('h2', 'この日の達成'),
+    reached.map(g => h('button.day-habit.goal-day', { type: 'button', onclick: () => T.goals.open(g.id) },
+      h('i'), h('b', g.name), g.note ? h('span', g.note) : null))));
+
   if (d !== t) root.append(h('p.center', h('button.btn.small', { type: 'button', onclick: () => T.go('diary') }, '今日にもどる')));
 
   // 同じ日付の、ほかの年
